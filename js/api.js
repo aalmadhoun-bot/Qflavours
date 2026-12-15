@@ -63,9 +63,13 @@ export class Client {
   async request(method, path, opts = {}) {
     try { return await this.send(method, path, opts); }
     catch (e) {
-      if (this.viaProxy || ![401, 403].includes(e.status) || !this.canProxy()) throw e;
+      // Bearer refused (401/403), or the browser blocked the direct call: Flavours' CORS admits only its own site
+      // (seen 2026-12-15), and a blocked call fails as a network error before any answer.
+      if (this.viaProxy || !([401, 403].includes(e.status) || e.blocked) || !this.canProxy()) throw e;
       this.viaProxy = true;
-      this.log(L("↪️ رُفض المفتاح بطريقة Bearer — إعادة المحاولة عبر خادم الموقع (API-TOKEN)", "↪️ The key was refused as Bearer — retrying through this site's server (API-TOKEN)"));
+      this.log(e.blocked
+        ? L("↪️ المتصفح منع الاتصال المباشر بفليفرز — المتابعة عبر خادم الموقع (API-TOKEN)", "↪️ The browser blocked the direct connection to Flavours — continuing through this site's server (API-TOKEN)")
+        : L("↪️ رُفض المفتاح بطريقة Bearer — إعادة المحاولة عبر خادم الموقع (API-TOKEN)", "↪️ The key was refused as Bearer — retrying through this site's server (API-TOKEN)"));
       try { return await this.send(method, path, opts); }
       catch (e2) {
         if (!e2.proxyMissing) throw e2;
@@ -90,6 +94,11 @@ export class Client {
       try {
         resp = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials });
       } catch (e) {
+        // A direct call the browser refuses (CORS) fails the same way every time: hand over to the proxy at once.
+        if (!this.viaProxy && this.canProxy()) {
+          throw Object.assign(new ApiError(L(`تعذّر الاتصال بفليفرز مباشرة من المتصفح (${e.message}) — افتح الأداة من موقعها على Cloudflare`,
+            `Couldn't reach Flavours directly from the browser (${e.message}) — open the tool from its Cloudflare site`)), { blocked: true });
+        }
         lastErr = e;
         await sleep(1500 * (attempt + 1));
         continue;

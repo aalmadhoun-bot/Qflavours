@@ -51,6 +51,7 @@
 - القاعدة: `https://qflavours-api.qoyod.com/pos/api/v2`
 - المصادقة من المتصفح: `Authorization: Bearer <token>` فقط — هيدر `API-TOKEN` يمنعه CORS من مواقع أخرى (تحقق 2026-10-22: `Access-Control-Allow-Headers` لا يشمله).
 - بـ Bearer: مفتاح خاطئ أو مفتاح غير مدعوم يعطي 403 مثل الطلب بلا مفتاح؛ بـ `API-TOKEN` المفتاح الخاطئ يعطي 401. لذلك `js/api.js` يجرّب Bearer ثم عند 401/403 يتحول إلى `/api/flavours/*` (worker/api/flavours.js) الذي يرسل `API-TOKEN` من الخادم. التمرير مثبّت على `qflavours-api.qoyod.com/pos/api/v2` فقط (ليس proxy مفتوحاً).
+- **CORS (تحقق 2026-12-15):** فليفرز يسمح الآن لموقعه فقط (`https://qflavours.qoyod.com`)، فالطلب المباشر من موقع الأداة يمنعه المتصفح (TypeError بلا رد). `send()` يرمي خطأ `blocked` فوراً بلا إعادة محاولة، و`request()` يتحول إلى الـ proxy عند 401/403 **أو** `blocked`. لذلك نسخة GitHub Pages (بلا Worker) لم تعد تتصل.
 - `GET /me` → market من `userable.market.id`.
 - التصنيفات: `GET /product-categories?filter[scope]=MANAGE&filter[market_id]=…` و `POST /product-categories {name_en, name_ar, icon}` مع `X-API-Version: 2.8.0`. الاسم المكرر → 422 "already exists" (ابحث عنه واربط به).
 - أنواع الطلب: `GET /orders/types?includes[]=config` = كل الأنواع التي يعرفها فليفرز، و`is_adopted` + `config.is_active` = المسجّل/المفعّل في الحساب (الإعدادات ← أنواع الطلب). `client.orderTypes()` يرجع المسجّلة فقط؛ `orderTypeCatalog()` الكل.
