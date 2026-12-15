@@ -79,8 +79,8 @@ npx wrangler preview base-config secret put SESSION_SECRET
 
 ## ملاحظات تقنية
 - العنوان الافتراضي: `https://qflavours-api.qoyod.com/pos/api/v2` (قابل للتغيير من "إعدادات متقدمة").
-- المصادقة: أولاً `Authorization: Bearer` من المتصفح مباشرة. هيدر `API-TOKEN` يمنعه خادم فليفرز من المتصفحات (CORS)، فإذا رُفض Bearer بـ 401/403 تنتقل الأداة تلقائياً إلى `/api/flavours/*` في الـ Worker، الذي يعيد إرسال الطلب نفسه بهيدر `API-TOKEN` (المفتاح لا يُخزَّن ولا يُسجَّل).
-  هذا التحويل يعمل على نسخة Cloudflare فقط؛ نسخة GitHub Pages تبقى بـ Bearer وحده.
+- المصادقة: أولاً `Authorization: Bearer` من المتصفح مباشرة. هيدر `API-TOKEN` يمنعه خادم فليفرز من المتصفحات (CORS)، فإذا رُفض Bearer بـ 401/403، أو منع المتصفح الاتصال المباشر (تحقق 2026-12-15: فليفرز يسمح الآن لموقعه فقط)، تنتقل الأداة تلقائياً إلى `/api/flavours/*` في الـ Worker، الذي يعيد إرسال الطلب نفسه بهيدر `API-TOKEN` (المفتاح لا يُخزَّن ولا يُسجَّل).
+  هذا التحويل يعمل على نسخة Cloudflare فقط؛ نسخة GitHub Pages (بلا Worker) لم تعد تستطيع الاتصال بفليفرز.
 - المنتجات: `POST /products` و `POST /products/{id}` مع `X-API-Version: 2.5.0`، والخيارات في `options`.
 - أنواع الطلب: `GET /orders/types` (المسجّلة = `is_adopted`)، والتطبيق غير المسجّل يُفعَّل/يُنشأ بـ `POST /orders/types/configs` عند الرفع الفعلي.
 - أسعار التطبيقات: لكل خيار `prices[] = {priceable_type: "ORDER_TYPE", priceable_id: <مفتاح نوع الطلب>, value_type: "NOMINAL", value: السعر النهائي − السعر الأساسي}`.
